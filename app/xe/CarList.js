@@ -1,19 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { IC } from '../icons';
+import { price, SORTS } from '../../lib/cars.mjs';
 
 const Svg = ({ html }) => <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} />;
-
-const power = (c) => Number(String(c.specs.power).replace(/\D/g, '')) || 0;
-const price = (v) => v >= 1e9
-  ? (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tỷ ₫'
-  : v.toLocaleString('vi-VN') + ' ₫';
-const SORTS = {
-  featured: (a, b) => Number(b.featured) - Number(a.featured),
-  'price-asc': (a, b) => a.price - b.price,
-  'price-desc': (a, b) => b.price - a.price,
-  power: (a, b) => power(b) - power(a),
-};
 
 function Chips({ label, items, value, onChange }) {
   return (

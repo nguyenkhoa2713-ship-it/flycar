@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import CarEditor from './CarEditor';
 
 // Quyền thật được kiểm tra ở database (supabase/admin.sql của dự án cũ)
 const KEY = 'flycar_admin_token';
@@ -23,6 +24,9 @@ export default function Admin() {
   const [view, setView] = useState('drives');
   const [filter, setFilter] = useState('');
   const [rows, setRows] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [editing, setEditing] = useState(null); // null | 'new' | xe
+  const [reload, setReload] = useState(0);
 
   function fail(e) {
     console.error(e);
@@ -46,10 +50,29 @@ export default function Admin() {
     setRows([]);
     api(view === 'drives'
       ? `/rest/v1/test_drives?select=*&order=created_at.desc&limit=200${filter && `&status=eq.${filter}`}`
-      : '/rest/v1/cars?select=id,name,price,tagline,featured&order=sort_order,id')
+      : '/rest/v1/cars?select=*&order=sort_order,id')
       .then((data) => { if (!stale) setRows(data); }).catch(fail);
     return () => { stale = true; };
-  }, [logged, view, filter]);
+  }, [logged, view, filter, reload]);
+
+  useEffect(() => { if (logged) api('/rest/v1/brands?select=id,name&order=sort_order').then(setBrands).catch(fail); }, [logged]);
+
+  async function saveCar(data) {
+    const out = editing === 'new'
+      ? await api('/rest/v1/cars', 'POST', data)
+      : await api(`/rest/v1/cars?id=eq.${encodeURIComponent(editing.id)}`, 'PATCH', data);
+    if (!out.length) throw new Error('Không lưu được: không có quyền.');
+    setEditing(null); setRows([]); setReload((n) => n + 1); setMsg('Đã lưu.');
+  }
+
+  async function remove(car) {
+    if (!confirm(`Xóa hẳn xe "${car.name}"?`)) return;
+    try {
+      const out = await api(`/rest/v1/cars?id=eq.${encodeURIComponent(car.id)}`, 'DELETE');
+      if (!out.length) throw new Error('Không xóa được: không có quyền.');
+      setEditing(null); setRows((list) => list.filter((r) => r.id !== car.id)); setMsg('Đã xóa.');
+    } catch (e) { fail(e); }
+  }
 
   async function login(e) {
     e.preventDefault();
@@ -104,6 +127,9 @@ export default function Admin() {
             )}
             <button className="btn btn-outline-secondary ms-auto" onClick={logout}>Đăng xuất</button>
           </div>
+          {view === 'cars' && (editing
+            ? <CarEditor key={editing.id ?? 'new'} car={editing === 'new' ? null : editing} brands={brands} onSave={saveCar} onClose={() => setEditing(null)} />
+            : <button className="btn btn-light mb-3" onClick={() => setEditing('new')}>+ Thêm xe</button>)}
           <div className="table-responsive">
             <table className="table table-striped align-middle">
               <thead><tr>{(view === 'drives' ? ['Gửi lúc', 'Họ tên', 'Điện thoại', 'Email', 'Xe', 'Ngày hẹn', 'Lời nhắn', 'Trạng thái'] : ['Mã', 'Tên xe', 'Giá (đồng)', 'Khẩu hiệu', 'Nổi bật', '']).map((h) => <th key={h}>{h}</th>)}</tr></thead>
@@ -118,7 +144,7 @@ export default function Admin() {
                       </select></td>
                     </tr>
                   ))
-                  : rows.filter((r) => r.price !== undefined).map((c) => <CarRow key={c.id} car={c} save={save} warn={setMsg} />)}
+                  : rows.filter((r) => r.price !== undefined).map((c) => <CarRow key={`${c.id}-${reload}`} car={c} save={save} warn={setMsg} edit={() => { setEditing(c); window.scrollTo(0, 0); }} remove={() => remove(c)} />)}
               </tbody>
             </table>
           </div>
@@ -128,7 +154,7 @@ export default function Admin() {
   );
 }
 
-function CarRow({ car, save, warn }) {
+function CarRow({ car, save, warn, edit, remove }) {
   const [v, setV] = useState({ name: car.name, price: String(car.price), tagline: car.tagline ?? '', featured: car.featured });
   const set = (k) => (e) => setV({ ...v, [k]: k === 'featured' ? e.target.checked : e.target.value });
   function submit() {
@@ -143,7 +169,7 @@ function CarRow({ car, save, warn }) {
       <td><input className="form-control" aria-label="Giá" type="number" value={v.price} onChange={set('price')} /></td>
       <td><input className="form-control" aria-label="Khẩu hiệu" value={v.tagline} onChange={set('tagline')} /></td>
       <td><input className="form-check-input" aria-label="Nổi bật" type="checkbox" checked={v.featured} onChange={set('featured')} /></td>
-      <td><button className="btn btn-light" onClick={submit}>Lưu</button></td>
+      <td className="text-nowrap"><button className="btn btn-light me-1" onClick={submit}>Lưu</button><button className="btn btn-outline-light me-1" onClick={edit}>Sửa</button><button className="btn btn-outline-danger" onClick={remove}>Xóa</button></td>
     </tr>
   );
 }

@@ -70,8 +70,6 @@ Quyền được kiểm tra ở database bằng Row Level Security:
 
 ## Hạn chế
 
-- Chưa thêm, xóa xe hoặc sửa màu, ảnh trong trang admin.
 - Admin chỉ hiện 200 đăng ký mới nhất; phiên đăng nhập hết hạn thì đăng nhập lại.
-- Chưa có kiểm thử tự động.
 
 Đồ án phi thương mại. Tên hãng, logo và hình ảnh thuộc về chủ sở hữu tương ứng.
