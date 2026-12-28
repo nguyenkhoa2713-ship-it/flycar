@@ -1,0 +1,10 @@
+.scene { height: 300vh; }
+.scene-stick { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 80px 20px 24px; text-align: center; }
+.scene-stick img { width: min(900px, 100%); max-height: 48vh; object-fit: contain; transform: scale(1.6); }
+.scene-stick ul { display: flex; gap: clamp(20px, 6vw, 72px); list-style: none; margin: 0; padding: 0; }
+.scene-stick li { opacity: 0; transform: translateY(16px); transition: opacity .35s, transform .35s; }
+.scene-stick li.on { opacity: 1; transform: none; }
+.scene-stick li b { display: block; font-size: clamp(20px, 3vw, 36px); }
+.scene-stick li span { opacity: .65; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .scene { height: auto; } .scene-stick { position: static; height: auto; } }
+@media (max-width: 700px) { .scene-stick img { transform: scale(1.25); } }

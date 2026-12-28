@@ -1,0 +1,108 @@
+{
+ "name": "FLYCAR - Báo đăng ký lái thử",
+ "nodes": [
+  {
+   "id": "1",
+   "name": "Mỗi phút",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "2",
+   "name": "Đọc Supabase",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "url": "https://DIEN_PROJECT.supabase.co/rest/v1/test_drives?select=id,full_name,phone,car_id,preferred_date,message&order=id.desc&limit=50",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {}
+   }
+  },
+  {
+   "id": "3",
+   "name": "Lọc đăng ký mới",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Sửa 2 dòng này\nconst CHAT_ID = 'DIEN_CHAT_ID';\nconst store = $getWorkflowStaticData('global');\n\nconst rows = $input.all().map(i => i.json).filter(r => r.id);\nconst newest = Math.max(0, ...rows.map(r => r.id));\n\n// Lần chạy đầu chỉ ghi nhớ mốc, không gửi lại đăng ký cũ\nif (store.lastId === undefined) { store.lastId = newest; return []; }\n\nconst fresh = rows.filter(r => r.id > store.lastId).sort((a, b) => a.id - b.id);\nstore.lastId = Math.max(store.lastId, newest);\n\nconst esc = v => String(v ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn fresh.map(r => ({ json: { chatId: CHAT_ID, text:\n  `🚗 <b>Đăng ký lái thử mới</b>\\nHọ tên: ${esc(r.full_name)}\\nĐiện thoại: ${esc(r.phone)}\\nXe: ${esc(r.car_id)}\\nNgày hẹn: ${esc(r.preferred_date)}\\nLời nhắn: ${esc(r.message)}` } }));"
+   }
+  },
+  {
+   "id": "4",
+   "name": "Gửi Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "chatId": "={{ $json.chatId }}",
+    "text": "={{ $json.text }}",
+    "additionalFields": {
+     "parse_mode": "HTML",
+     "appendAttribution": false
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Mỗi phút": {
+   "main": [
+    [
+     {
+      "node": "Đọc Supabase",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Đọc Supabase": {
+   "main": [
+    [
+     {
+      "node": "Lọc đăng ký mới",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lọc đăng ký mới": {
+   "main": [
+    [
+     {
+      "node": "Gửi Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {}
+}

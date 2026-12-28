@@ -1,0 +1,13 @@
+/* Theo awesome-design-md (Ferrari): một màu đỏ Rosso Corsa, góc gần vuông */
+:root { --accent: #da291c; --accent-2: #f04a3d; --accent-soft: rgba(218,41,28,.14); --accent-glow: rgba(218,41,28,.3); --radius: 2px; --radius-lg: 4px; }
+.btn, .chip, .nav-search, .filter-search input, .filter-sort select, .car-card-badge, .pill { border-radius: 2px !important; }
+.btn:hover { transform: none; }
+
+/* Mục hỏi đáp */
+.faq { margin-top: 48px; }
+.faq details { border-bottom: 1px solid var(--line-2); }
+.faq summary { cursor: pointer; padding: 18px 0; display: flex; justify-content: space-between; gap: 16px; list-style: none; font-weight: 600; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; color: var(--accent); }
+.faq details[open] summary::after { content: '−'; }
+.faq p { color: var(--text-dim); margin: 0 0 18px; }
